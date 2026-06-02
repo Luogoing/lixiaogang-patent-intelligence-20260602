@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>专利情报 Agent 工作台</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --panel: #ffffff;
+      --line: #dbe3f0;
+      --text: #172033;
+      --muted: #667085;
+      --blue: #1456d9;
+      --blue-soft: #eef4ff;
+      --green: #0f7b5f;
+      --amber: #9a6700;
+      --red: #b42318;
+      --shadow: 0 14px 36px rgba(23, 32, 51, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      line-height: 1.55;
+    }
+
+    a { color: var(--blue); text-decoration: none; }
+    button, textarea, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell {
+      width: min(1120px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 18px 0 28px;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .brand span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 2px 0 0;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .top-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill, .source-pill {
+      min-height: 30px;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .source-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .source-pill.ok {
+      color: var(--green);
+      border-color: rgba(15, 123, 95, 0.25);
+      background: rgba(15, 123, 95, 0.08);
+    }
+
+    .source-pill.warn {
+      color: var(--amber);
+      border-color: rgba(154, 103, 0, 0.25);
+      background: rgba(154, 103, 0, 0.08);
+    }
+
+    .config-panel {
+      margin-bottom: 14px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .config-panel[hidden] { display: none; }
+
+    .config-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .config-head h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .config-head p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 5px;
+      color: #344054;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .field.wide { grid-column: span 2; }
+
+    .field input {
+      width: 100%;
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 9px;
+      outline: none;
+      font-weight: 500;
+    }
+
+    .field input:focus, textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(20, 86, 217, 0.12);
+    }
+
+    .toggle-field {
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding-top: 21px;
+      color: #344054;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .toggle-field input { width: 16px; height: 16px; }
+
+    .config-actions, .status-list {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .mini-code {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+      color: #344054;
+      font-family: Consolas, "Microsoft YaHei", monospace;
+      font-size: 12px;
+    }
+
+    .messages {
+      display: grid;
+      gap: 14px;
+      min-height: 340px;
+      padding-bottom: 14px;
+    }
+
+    .message {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .message.user { justify-content: flex-end; }
+
+    .avatar {
+      flex: 0 0 38px;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--blue);
+      color: white;
+      font-weight: 800;
+    }
+
+    .bubble {
+      width: min(860px, 92%);
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .message.user .bubble {
+      width: min(760px, 88%);
+      background: var(--blue-soft);
+    }
+
+    .bubble p { margin: 8px 0 0; white-space: pre-wrap; }
+
+    .composer {
+      position: sticky;
+      bottom: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .mode-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .mode-btn {
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 12px;
+      background: #fff;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .mode-btn.active {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .mode-guide {
+      display: grid;
+      grid-template-columns: minmax(170px, 0.8fr) minmax(0, 1.8fr);
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+
+    .mode-guide strong, .mode-guide span { display: block; }
+    .mode-guide span, .hint, .meta, .empty { color: var(--muted); }
+
+    .flow-list, .stage-flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .flow-list li, .stage-flow span {
+      min-width: 86px;
+      padding: 6px 9px;
+      border: 1px solid #c9d8f4;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .live-progress {
+      display: grid;
+      gap: 12px;
+    }
+
+    .live-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+
+    .live-status strong { display: block; }
+
+    .progress-dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .progress-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--blue);
+      opacity: 0.35;
+      animation: pulse 1s infinite ease-in-out;
+    }
+
+    .progress-dots span:nth-child(2) { animation-delay: 0.16s; }
+    .progress-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+    @keyframes pulse {
+      0%, 80%, 100% { transform: scale(0.72); opacity: 0.32; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .live-steps {
+      display: grid;
+      gap: 7px;
+    }
+
+    .live-step {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .live-step span {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .live-step.active {
+      color: var(--blue);
+      font-weight: 800;
+    }
+
+    .live-step.active span {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .live-step.done {
+      color: var(--green);
+    }
+
+    .live-step.done span {
+      border-color: rgba(15, 123, 95, 0.25);
+      background: rgba(15, 123, 95, 0.08);
+      color: var(--green);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 108px;
+      max-height: 280px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px;
+      outline: none;
+    }
+
+    textarea:focus { border-color: var(--blue); }
+
+    .composer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .checks {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: #344054;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .checks label { display: inline-flex; gap: 6px; align-items: center; }
+    .checks input { width: 16px; height: 16px; }
+
+    .actions { display: flex; gap: 8px; align-items: center; }
+
+    .primary, .ghost, .pill-button {
+      min-height: 38px;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 800;
+    }
+
+    .primary {
+      border: 1px solid var(--blue);
+      background: var(--blue);
+      color: white;
+    }
+
+    .ghost, .pill-button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+    }
+
+    .pill-button {
+      min-height: 30px;
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: var(--blue);
+      font-size: 12px;
+    }
+
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .result-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: start;
+      margin-bottom: 12px;
+    }
+
+    .verdict {
+      min-width: 130px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .verdict strong { display: block; font-size: 22px; }
+
+    .block {
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .reveal-step {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .reveal-step.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .block h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stage-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fbfdff;
+    }
+
+    .stage-card strong { display: block; }
+    .stage-card p { margin: 5px 0; color: #344054; }
+
+    .timeline {
+      display: grid;
+      gap: 9px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+
+    .timeline-index {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: var(--blue);
+      color: white;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .timeline-body {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: #fbfdff;
+    }
+
+    .timeline-body strong { display: block; }
+    .timeline-body p { margin: 4px 0 0; color: #344054; }
+
+    .evidence-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .evidence-item {
+      border-left: 3px solid var(--line);
+      padding: 8px 10px;
+      background: #fbfdff;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .evidence-item.fetched { border-left-color: var(--green); }
+    .evidence-item.generated, .evidence-item.review_link { border-left-color: var(--amber); }
+    .evidence-item strong { display: block; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; margin-top: 4px; }
+
+    .chain-list, .reasoning-list, .recommend-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .chain-card, .reasoning-card, .recommend-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fbfdff;
+    }
+
+    .chain-card header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .chain-card h4, .reasoning-card strong, .recommend-card strong {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .coverage {
+      display: inline-flex;
+      min-height: 24px;
+      align-items: center;
+      border-radius: 999px;
+      padding: 2px 8px;
+      background: rgba(154, 103, 0, 0.1);
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .coverage.full { background: rgba(180, 35, 24, 0.09); color: var(--red); }
+    .coverage.partial, .coverage.implied { background: rgba(154, 103, 0, 0.1); color: var(--amber); }
+    .coverage.none, .coverage.technical_context { background: rgba(15, 123, 95, 0.08); color: var(--green); }
+
+    .evidence-mini {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .evidence-mini article {
+      border-left: 3px solid var(--green);
+      padding: 6px 8px;
+      background: #fff;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .gate-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .gate-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fbfdff;
+    }
+
+    .gate-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .gate-card strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 18px;
+    }
+
+    .notice {
+      color: var(--amber);
+      background: rgba(154, 103, 0, 0.08);
+      border: 1px solid rgba(154, 103, 0, 0.24);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .error {
+      color: var(--red);
+      background: rgba(180, 35, 24, 0.08);
+      border: 1px solid rgba(180, 35, 24, 0.22);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    @media (max-width: 780px) {
+      .top, .result-head, .mode-guide { grid-template-columns: 1fr; flex-direction: column; align-items: flex-start; }
+      .config-grid { grid-template-columns: 1fr; }
+      .field.wide { grid-column: auto; }
+      .stage-grid { grid-template-columns: 1fr; }
+      .gate-grid { grid-template-columns: 1fr; }
+      .composer { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="brand">
+        <span>专利情报 Agent</span>
+        <h1>技术方案与交底书分析</h1>
+      </div>
+      <nav class="top-links">
+        <button id="configToggle" class="pill-button" type="button" title="配置数据源和输入 API">设置</button>
+      </nav>
+    </header>
+
+    <section class="source-bar" id="sourceBar">
+      <span class="source-pill warn">数据源读取中</span>
+    </section>
+
+    <section id="configPanel" class="config-panel" hidden>
+      <div class="config-head">
+        <div>
+          <h2>API 配置</h2>
+          <p>保存到本地 .env.local，页面只显示配置状态。</p>
+        </div>
+        <div class="actions">
+          <span id="inputEndpoint" class="mini-code">输入 API</span>
+          <button id="copyEndpointBtn" class="ghost" type="button">复制地址</button>
+        </div>
+      </div>
+      <div id="configStatusBar" class="status-list">
+        <span class="source-pill warn">配置状态读取中</span>
+      </div>
+      <div class="config-grid">
+        <label class="field">
+          <span>输入 API Token</span>
+          <input id="inputApiToken" data-config-key="INPUT_API_TOKEN" data-secret="1" type="password" autocomplete="off" placeholder="Bearer token">
+        </label>
+        <label class="field">
+          <span>智慧芽 Access Token</span>
+          <input data-config-key="PATSNAP_ACCESS_TOKEN" data-secret="1" type="password" autocomplete="off" placeholder="PATSNAP_ACCESS_TOKEN">
+        </label>
+        <label class="field">
+          <span>智慧芽 API Key</span>
+          <input data-config-key="PATSNAP_API_KEY" data-secret="1" type="password" autocomplete="off" placeholder="PATSNAP_API_KEY">
+        </label>
+        <label class="field">
+          <span>智慧芽 Base URL</span>
+          <input data-config-key="PATSNAP_BASE_URL" autocomplete="off" placeholder="https://connect.patsnap.com">
+        </label>
+        <label class="field">
+          <span>智慧芽 Search Path</span>
+          <input data-config-key="PATSNAP_SEARCH_PATH" autocomplete="off" placeholder="/search/patent/query-search-patent">
+        </label>
+        <label class="toggle-field">
+          <input data-config-key="PATSNAP_AUTH_IN_QUERY" type="checkbox">
+          Query 鉴权
+        </label>
+        <label class="field">
+          <span>Lens Token</span>
+          <input data-config-key="LENS_API_TOKEN" data-secret="1" type="password" autocomplete="off" placeholder="LENS_API_TOKEN">
+        </label>
+        <label class="field">
+          <span>Semantic Scholar Key</span>
+          <input data-config-key="SEMANTIC_SCHOLAR_API_KEY" data-secret="1" type="password" autocomplete="off" placeholder="可选">
+        </label>
+        <label class="field">
+          <span>Crossref Mailto</span>
+          <input data-config-key="CROSSREF_MAILTO" type="email" autocomplete="off" placeholder="name@example.com">
+        </label>
+        <label class="field wide">
+          <span>智慧芽自定义 URL 列表</span>
+          <input data-config-key="PATSNAP_API_URLS" autocomplete="off" placeholder="多个地址用英文逗号分隔">
+        </label>
+        <label class="toggle-field">
+          <input data-config-key="ENABLE_GOOGLE_SCHOLAR_REVIEW_LINKS" type="checkbox" checked>
+          Google Scholar 复核链接
+        </label>
+      </div>
+      <div class="config-actions">
+        <button id="saveConfigBtn" class="primary" type="button">保存配置</button>
+        <button id="refreshConfigBtn" class="ghost" type="button">刷新状态</button>
+        <span id="configSaveState" class="hint"></span>
+      </div>
+    </section>
+
+    <section id="messages" class="messages" aria-live="polite">
+      <article class="message assistant">
+        <div class="avatar">PI</div>
+        <div class="bubble">
+          <strong>把技术方案或交底书直接发给我。</strong>
+          <p>系统会按专业链路展开：输入质量闸门、特征拆解、检索策略、多源执行、证据核验、逐特征覆盖、三性推理、风险诊断和补强建议。</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="composer">
+      <div class="mode-switch">
+        <button id="modeIntel" class="mode-btn active" type="button" data-mode="intelligence">技术方案/情报检索</button>
+        <button id="modeDisclosure" class="mode-btn" type="button" data-mode="disclosure">交底书评估</button>
+      </div>
+      <div id="modeGuide" class="mode-guide"></div>
+      <textarea id="taskInput" placeholder="像和 Codex 对话一样输入：例如粘贴一个拟研发方案，或完整交底书正文。"></textarea>
+      <div class="composer-foot">
+        <div class="checks">
+          <label><input id="includePatents" type="checkbox" checked> 专利</label>
+          <label><input id="includePapers" type="checkbox" checked> 论文/NPL</label>
+          <label><input id="includeReport" type="checkbox" checked> PDF</label>
+        </div>
+        <div class="actions">
+          <button id="sampleBtn" class="ghost" type="button">填入样例</button>
+          <button id="runBtn" class="primary" type="button">开始分析</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const FLOW = ["质量闸门", "特征拆解", "检索策略", "多源执行", "来源核验", "去重排序", "特征证据", "三性推理", "风险诊断", "形成建议"];
+    const MODE = {
+      intelligence: {
+        label: "技术方案/情报检索",
+        placeholder: "描述拟研发方案、产品功能、技术路线或检索主题。例如：开源大模型专利情报 Agent 协作与 RAG 证据溯源。",
+        intro: "用于早期技术方案、研发路线和专利/论文摸底。",
+        sample: "开源大模型专利情报 Agent 协作工具：基于 RAG 检索专利与论文，自动形成证据溯源、三性初筛、风险判断和创新方向建议。"
+      },
+      disclosure: {
+        label: "交底书评估",
+        placeholder: "粘贴交底书正文，包括技术领域、背景问题、技术方案、技术效果和创新点。",
+        intro: "用于已有交底书、两句话草稿和代理前补强检查。",
+        sample: "发明名称：基于多智能体协作的专利情报分析方法\n技术领域：本发明涉及知识检索、专利分析和大模型智能体协作。\n背景技术：现有专利情报工具通常依赖单一检索入口，检索证据、推理过程和报告结论之间缺乏可追溯链路，难以支撑研发人员快速判断技术方案的新颖性和布局价值。\n技术方案：本发明提供一种多智能体协作的专利情报分析方法，包括：接收技术方案或交底书文本；提取技术特征和检索关键词；分别调用专利数据库、论文数据库和人工复核入口获取证据；按照技术特征构建证据链；基于特征覆盖关系完成新颖性、创造性、风险和创新机会分析；输出包含过程图、证据来源和 PDF 报告的分析结果。\n有益效果：本发明能够将检索、证据、推理和建议形成连续可追溯链路，降低人工整理成本，提高专利情报分析的一致性和可复核性。"
+      }
+    };
+
+    let activeMode = "intelligence";
+    let lastResult = null;
+    let clientInputToken = sessionStorage.getItem("inputApiToken") || "";
+
+    document.addEventListener("DOMContentLoaded", () => {
+      bindEvents();
+      switchMode(activeMode);
+      refreshSources();
+      refreshConfigStatus();
+      if (clientInputToken) {
+        document.getElementById("inputApiToken").placeholder = "本页已缓存，可直接调用";
+      }
+    });
+
+    function bindEvents() {
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchMode(btn.dataset.mode));
+      });
+      document.getElementById("sampleBtn").addEventListener("click", () => {
+        document.getElementById("taskInput").value = MODE[activeMode].sample;
+      });
+      document.getElementById("configToggle").addEventListener("click", () => {
+        const panel = document.getElementById("configPanel");
+        panel.hidden = !panel.hidden;
+        if (!panel.hidden) refreshConfigStatus();
+      });
+      document.getElementById("copyEndpointBtn").addEventListener("click", copyInputEndpoint);
+      document.getElementById("saveConfigBtn").addEventListener("click", saveConfig);
+      document.getElementById("refreshConfigBtn").addEventListener("click", refreshConfigStatus);
+      document.getElementById("runBtn").addEventListener("click", submitTask);
+      document.getElementById("taskInput").addEventListener("keydown", event => {
+        if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+          event.preventDefault();
+          submitTask();
+        }
+      });
+      document.addEventListener("click", event => {
+        const target = event.target.closest("[data-download-url]");
+        if (!target) return;
+        event.preventDefault();
+        downloadReport(target.dataset.downloadUrl);
+      });
+    }
+
+    function switchMode(mode) {
+      activeMode = mode;
+      document.getElementById("modeIntel").classList.toggle("active", mode === "intelligence");
+      document.getElementById("modeDisclosure").classList.toggle("active", mode === "disclosure");
+      document.getElementById("taskInput").placeholder = MODE[mode].placeholder;
+      document.getElementById("runBtn").textContent = mode === "disclosure" ? "评估交底书" : "开始分析";
+      document.getElementById("modeGuide").innerHTML = `
+        <div><strong>${escapeHtml(MODE[mode].label)}</strong><span>${escapeHtml(MODE[mode].intro)}</span></div>
+        <ol class="flow-list">${FLOW.map(step => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
+      `;
+    }
+
+    async function refreshSources() {
+      const bar = document.getElementById("sourceBar");
+      try {
+        const resp = await fetch("/api/sources");
+        const data = await resp.json();
+        const items = [];
+        for (const provider of ((data.patents || {}).providers || [])) {
+          items.push(sourcePill(provider.name, provider.configured));
+        }
+        for (const provider of ((data.papers || {}).providers || [])) {
+          items.push(sourcePill(provider.name, provider.configured));
+        }
+        bar.innerHTML = items.join("");
+      } catch (error) {
+        bar.innerHTML = '<span class="source-pill warn">数据源状态不可用</span>';
+      }
+    }
+
+    function sourcePill(name, ready) {
+      return `<span class="source-pill ${ready ? "ok" : "warn"}">${escapeHtml(name)} ${ready ? "已配置" : "未配置"}</span>`;
+    }
+
+    function authHeaders(base = {}) {
+      const headers = {...base};
+      const tokenField = document.getElementById("inputApiToken");
+      const fieldToken = tokenField ? tokenField.value.trim() : "";
+      const token = fieldToken || clientInputToken;
+      if (token) headers.Authorization = `Bearer ${token}`;
+      return headers;
+    }
+
+    async function refreshConfigStatus() {
+      const bar = document.getElementById("configStatusBar");
+      try {
+        const resp = await fetch("/api/config/status", {headers: authHeaders()});
+        const data = await resp.json();
+        if (!resp.ok || data.error) throw new Error(data.error || "配置状态不可用");
+        bar.innerHTML = renderConfigStatus(data);
+      } catch (error) {
+        bar.innerHTML = `<span class="source-pill warn">${escapeHtml(error.message || "配置状态不可用")}</span>`;
+      }
+    }
+
+    function renderConfigStatus(data) {
+      const keys = data.configured_keys || {};
+      const patentProviders = ((data.patents || {}).providers || []);
+      const paperProviders = ((data.papers || {}).providers || []);
+      const patsnap = patentProviders.find(item => item.id === "patsnap") || {};
+      const lens = patentProviders.find(item => item.id === "lens") || {};
+      const scholar = paperProviders.find(item => item.id === "semantic_scholar") || {};
+      const google = paperProviders.find(item => item.id === "google_scholar_review") || {};
+      return [
+        sourcePill("输入 API Token", !!data.input_api?.token_required),
+        sourcePill("智慧芽/PatSnap", !!patsnap.configured),
+        sourcePill("Lens", !!lens.configured),
+        sourcePill("Semantic Scholar", !!scholar.has_api_key),
+        sourcePill("Crossref Mailto", !!keys.CROSSREF_MAILTO),
+        sourcePill("Google Scholar 复核", !!google.configured)
+      ].join("");
+    }
+
+    async function saveConfig() {
+      const button = document.getElementById("saveConfigBtn");
+      const state = document.getElementById("configSaveState");
+      const values = {};
+      document.querySelectorAll("[data-config-key]").forEach(control => {
+        const key = control.dataset.configKey;
+        if (control.type === "checkbox") {
+          values[key] = control.checked ? "1" : "0";
+          return;
+        }
+        const value = control.value.trim();
+        if (value) values[key] = value;
+      });
+
+      const inputToken = document.getElementById("inputApiToken").value.trim();
+      if (inputToken) {
+        clientInputToken = inputToken;
+        sessionStorage.setItem("inputApiToken", inputToken);
+      }
+
+      button.disabled = true;
+      state.textContent = "保存中...";
+      try {
+        const resp = await fetch("/api/config/save", {
+          method: "POST",
+          headers: authHeaders({"Content-Type": "application/json"}),
+          body: JSON.stringify({values})
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.error) throw new Error(data.error || "保存失败");
+        document.querySelectorAll("[data-secret='1']").forEach(input => { input.value = ""; });
+        if (clientInputToken) document.getElementById("inputApiToken").placeholder = "本页已缓存，可直接调用";
+        state.textContent = `已保存 ${data.saved_keys?.length || 0} 项`;
+        document.getElementById("configStatusBar").innerHTML = renderConfigStatus(data);
+        await refreshSources();
+      } catch (error) {
+        state.textContent = error.message || "保存失败";
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function copyInputEndpoint() {
+      const url = `${location.origin}/api/input/analyze`;
+      try {
+        await navigator.clipboard.writeText(url);
+        document.getElementById("configSaveState").textContent = "已复制输入 API 地址";
+      } catch {
+        document.getElementById("configSaveState").textContent = url;
+      }
+    }
+
+    async function submitTask() {
+      const text = document.getElementById("taskInput").value.trim();
+      if (text.length < (activeMode === "disclosure" ? 50 : 8)) {
+        appendAssistant(`<div class="error">${activeMode === "disclosure" ? "交底书内容至少需要 50 个字符。" : "请至少输入 8 个字符。"}</div>`);
+        return;
+      }
+
+      appendUser(text);
+      setBusy(true);
+      const loading = appendAssistant(renderLiveProgress(0), true);
+      const progress = startProgress(loading);
+      try {
+        const payload = {
+          mode: activeMode,
+          query: activeMode === "intelligence" ? text : "",
+          disclosure_text: activeMode === "disclosure" ? text : "",
+          title: deriveTitle(text),
+          include_patents: document.getElementById("includePatents").checked,
+          include_papers: document.getElementById("includePapers").checked,
+          include_report: document.getElementById("includeReport").checked,
+          external_id: "web-ui"
+        };
+        const resp = await fetch("/api/input/analyze", {
+          method: "POST",
+          headers: authHeaders({"Content-Type": "application/json"}),
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.error) throw new Error(data.error || "分析失败");
+        lastResult = data;
+        await finishProgress(progress);
+        loading.querySelector(".bubble").innerHTML = renderResult(data);
+        loading.classList.remove("loading");
+        await revealResult(loading);
+      } catch (error) {
+        stopProgress(progress);
+        loading.querySelector(".bubble").innerHTML = `<div class="error">${escapeHtml(error.message || "请求失败")}</div>`;
+        loading.classList.remove("loading");
+      } finally {
+        setBusy(false);
+        scrollToBottom();
+      }
+    }
+
+    function renderLiveProgress(activeIndex, done = false) {
+      const safeIndex = Math.max(0, Math.min(activeIndex, FLOW.length - 1));
+      return `<div class="live-progress">
+        <div class="live-status">
+          <div>
+            <strong>${done ? "专业链路执行完成" : `正在执行：${escapeHtml(FLOW[safeIndex])}`}</strong>
+            <span class="hint">${done ? "正在展开结论、证据链和推理过程。" : "系统按输入质量、检索、证据、推理和建议逐步推进。"}</span>
+          </div>
+          <div class="progress-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+        <div class="live-steps">
+          ${FLOW.map((step, index) => {
+            const cls = done || index < safeIndex ? "done" : (index === safeIndex ? "active" : "");
+            return `<div class="live-step ${cls}"><span>${index + 1}</span><strong>${escapeHtml(step)}</strong></div>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }
+
+    function startProgress(node) {
+      const state = {node, index: 0, timer: null};
+      state.timer = window.setInterval(() => {
+        state.index = Math.min(state.index + 1, FLOW.length - 1);
+        node.querySelector(".bubble").innerHTML = renderLiveProgress(state.index);
+      }, 900);
+      return state;
+    }
+
+    function stopProgress(state) {
+      if (state?.timer) window.clearInterval(state.timer);
+    }
+
+    async function finishProgress(state) {
+      stopProgress(state);
+      state.node.querySelector(".bubble").innerHTML = renderLiveProgress(FLOW.length - 1, true);
+      await delay(240);
+    }
+
+    async function revealResult(node) {
+      const blocks = Array.from(node.querySelectorAll("[data-reveal]"));
+      for (const block of blocks) {
+        await delay(150);
+        block.classList.add("visible");
+        block.scrollIntoView({block: "nearest", behavior: "smooth"});
+      }
+    }
+
+    function delay(ms) {
+      return new Promise(resolve => window.setTimeout(resolve, ms));
+    }
+
+    function renderResult(data) {
+      const graph = data.process_graph || {};
+      const result = data.result || {};
+      const patentability = result.patentability || {};
+      const overall = patentability.overall || {};
+      const confidence = graph.confidence || patentability.confidence || {};
+      const risk = result.risk || {};
+      const sourceCoverage = result.source_coverage || {};
+      const coverage = sourceCoverage.summary || {};
+      return `
+        <div class="result-head reveal-step" data-reveal>
+          <div>
+            <span class="meta">Trace ${escapeHtml(data.trace_id || "")} · ${escapeHtml(MODE[data.mode]?.label || data.mode || "")}</span>
+            <h2>${escapeHtml(primaryTitle(data))}</h2>
+            <p>${escapeHtml(primarySummary(data))}</p>
+            ${renderGateSummary(graph, result)}
+          </div>
+          <div class="verdict">
+            <span>本次结论</span>
+            <strong>${escapeHtml(overall.label || risk.level || "待复核")}</strong>
+            <small>${escapeHtml(confidence.label || confidence.level || "证据等级待确认")}</small>
+          </div>
+        </div>
+        <div class="stage-flow reveal-step" data-reveal>${(graph.stages || []).map(stage => `<span>${escapeHtml(stage.title || stage.id)}</span>`).join("")}</div>
+        <section class="block reveal-step" data-reveal><h3>检索执行摘要</h3>
+          <div class="gate-grid">
+            <div class="gate-card"><span>可参与判断专利</span><strong>${Number(coverage.usable_patent_count || coverage.usable_patents || 0)}</strong></div>
+            <div class="gate-card"><span>候选论文/NPL</span><strong>${Number(coverage.usable_paper_count || coverage.usable_papers || 0)}</strong></div>
+            <div class="gate-card"><span>复核/演示线索</span><strong>${Number(coverage.review_or_demo_count || coverage.review_or_demo || 0)}</strong></div>
+          </div>
+        </section>
+        ${renderQueryRuns(graph.query_runs || result.query_runs || [])}
+        ${renderTimeline(graph.stages || [])}
+        ${renderFeatureChains(graph.feature_evidence_chains || result.feature_evidence_chains || [])}
+        ${renderReasoning(data)}
+        ${renderReviewLeads(graph.evidence_tree || [])}
+        ${renderRecommendations(result.recommendations || [], data.download_url)}
+      `;
+    }
+
+    function renderGateSummary(graph, result) {
+      const quality = graph.quality_gate || result.patentability?.quality_gate || {};
+      const evidence = graph.evidence_gate || result.patentability?.evidence_gate || {};
+      const risk = result.risk || {};
+      return `<div class="gate-grid">
+        <div class="gate-card"><span>输入准备度</span><strong>${escapeHtml(quality.label || quality.level || "待定")}</strong></div>
+        <div class="gate-card"><span>证据闸门</span><strong>${escapeHtml(evidence.level || evidence.status || "待定")}</strong></div>
+        <div class="gate-card"><span>风险等级</span><strong>${escapeHtml(risk.level || "待复核")}</strong></div>
+      </div>`;
+    }
+
+    function renderTimeline(stages) {
+      if (!stages.length) return '<section class="block reveal-step" data-reveal><h3>流程时间线</h3><div class="empty">没有返回过程记录。</div></section>';
+      return `<section class="block reveal-step" data-reveal><h3>流程时间线</h3><div class="timeline">${
+        stages.map((stage, index) => `<article class="timeline-item">
+          <div class="timeline-index">${index + 1}</div>
+          <div class="timeline-body">
+            <strong>${escapeHtml(stage.title || stage.id)}</strong>
+            <p>${escapeHtml(stage.summary || "")}</p>
+            ${renderStageMeta(stage)}
+          </div>
+        </article>`).join("")
+      }</div></section>`;
+    }
+
+    function renderStageMeta(stage) {
+      const inputs = stage.inputs || [];
+      const outputs = stage.outputs || [];
+      const evidence = stage.evidence || [];
+      return `<div class="meta">
+        <span>输入 ${inputs.length}</span>
+        <span>输出 ${outputs.length}</span>
+        <span>证据 ${evidence.length}</span>
+        ${stage.downgrade_reasons?.length ? `<span>降级 ${escapeHtml(stage.downgrade_reasons.join("；"))}</span>` : ""}
+      </div>`;
+    }
+
+    function renderQueryRuns(runs) {
+      const list = Array.isArray(runs) ? runs : [];
+      if (!list.length) return "";
+      return `<section class="block reveal-step" data-reveal><h3>逐式检索记录</h3><div class="chain-list">${
+        list.map(run => `<article class="chain-card">
+          <header>
+            <div>
+              <h4>${escapeHtml(run.query_id || "query")} · ${escapeHtml(run.source_group || "")}</h4>
+              <div class="meta"><span>${escapeHtml(run.query || "")}</span></div>
+            </div>
+            <span class="coverage ${run.can_support_reasoning ? "none" : "partial"}">${run.can_support_reasoning ? "进入推理" : "待复核"}</span>
+          </header>
+          <div class="meta">
+            <span>候选 ${Number(run.candidate_count || 0)}</span>
+            <span>复核 ${Number(run.review_or_demo_count || 0)}</span>
+            <span>${escapeHtml(run.retrieval_status || "")}</span>
+            ${run.source_names?.length ? `<span>${escapeHtml(run.source_names.join(" / "))}</span>` : ""}
+          </div>
+          ${run.error ? `<p class="hint">${escapeHtml(run.error)}</p>` : ""}
+        </article>`).join("")
+      }</div></section>`;
+    }
+
+    function renderFeatureChains(chains) {
+      if (!chains.length) {
+        return '<section class="block reveal-step" data-reveal><h3>特征证据链</h3><div class="notice">未形成可审计的逐特征覆盖映射，请先补充技术特征或配置可回源专利源。</div></section>';
+      }
+      return `<section class="block reveal-step" data-reveal><h3>特征证据链</h3><div class="chain-list">${
+        chains.map(chain => `<article class="chain-card">
+          <header>
+            <div>
+              <h4>${escapeHtml(chain.feature_id || "F?")} · ${escapeHtml(chain.feature || chain.description || "")}</h4>
+              <div class="meta"><span>检索式 ${escapeHtml(chain.query || "未生成")}</span></div>
+            </div>
+            <span class="coverage ${escapeAttr(chain.coverage_status || chain.coverage || "none")}">${escapeHtml(coverageLabel(chain.coverage_status || chain.coverage))}</span>
+          </header>
+          <p>${escapeHtml(chain.difference || chain.conclusion_contribution || "等待可回源证据确认覆盖差异。")}</p>
+          ${renderEvidenceMini("专利覆盖证据", chain.patent_evidence || [], "未发现可参与三性判断的专利覆盖证据。")}
+          ${renderEvidenceMini("论文/NPL 背景证据", chain.paper_evidence || [], "未发现论文/NPL 背景证据。")}
+          ${chain.review_leads?.length ? renderEvidenceMini("复核入口", chain.review_leads, "无复核入口。") : ""}
+        </article>`).join("")
+      }</div></section>`;
+    }
+
+    function renderEvidenceMini(title, items, emptyText) {
+      const list = Array.isArray(items) ? items : [];
+      if (!list.length) return `<div class="evidence-mini"><strong>${escapeHtml(title)}</strong><p class="hint">${escapeHtml(emptyText)}</p></div>`;
+      return `<div class="evidence-mini"><strong>${escapeHtml(title)}</strong>${
+        list.slice(0, 6).map(item => `<article>
+          <strong>${item.source_url ? `<a href="${escapeAttr(item.source_url)}" target="_blank" rel="noreferrer">${escapeHtml(item.title || item.id || "")}</a>` : escapeHtml(item.title || item.id || "")}</strong>
+          <div class="meta">
+            <span>${escapeHtml(item.source_name || item.source || "")}</span>
+            <span>${escapeHtml(item.retrieval_status || item.status || "")}</span>
+            <span>${escapeHtml(item.verification_status || "")}</span>
+            ${item.coverage ? `<span>${escapeHtml(coverageLabel(item.coverage))}</span>` : ""}
+            ${item.confidence != null ? `<span>置信 ${escapeHtml(item.confidence)}</span>` : ""}
+            ${item.can_support_patentability === false ? "<span>不计入三性</span>" : ""}
+          </div>
+          ${item.matched_keywords?.length ? `<p class="hint">命中：${escapeHtml(item.matched_keywords.slice(0, 6).join(" / "))}</p>` : ""}
+          ${item.missing_keywords?.length ? `<p class="hint">缺失/待确认：${escapeHtml(item.missing_keywords.slice(0, 6).join(" / "))}</p>` : ""}
+          ${item.evidence_snippet ? `<p>${escapeHtml(item.evidence_snippet)}</p>` : ""}
+        </article>`).join("")
+      }</div>`;
+    }
+
+    function renderReasoning(data) {
+      const graph = data.process_graph || {};
+      const result = data.result || {};
+      const patentability = result.patentability || {};
+      const quality = graph.quality_gate || patentability.quality_gate || {};
+      const evidence = graph.evidence_gate || patentability.evidence_gate || {};
+      const dimensions = patentability.dimensions || {};
+      const audit = patentability.audit || {};
+      const steps = graph.reasoning_steps || patentability.reasoning_steps || [];
+      return `<section class="block reveal-step" data-reveal><h3>可审计推理</h3>
+        <div class="gate-grid">
+          <div class="gate-card"><span>质量闸门</span><strong>${escapeHtml(quality.level || quality.label || "待定")}</strong><small>${escapeHtml(quality.action || "")}</small></div>
+          <div class="gate-card"><span>证据闸门</span><strong>${escapeHtml(evidence.level || evidence.status || "待定")}</strong><small>${escapeHtml(evidence.action || "")}</small></div>
+          <div class="gate-card"><span>结论边界</span><strong>${escapeHtml(graph.decision_limits?.[0] || "以可回源证据为准")}</strong></div>
+        </div>
+        ${evidence.reasons?.length ? `<p class="notice">${escapeHtml(evidence.reasons.join("；"))}</p>` : ""}
+        ${renderDimensionScores(dimensions)}
+        ${steps.length ? `<div class="reasoning-list">${steps.map(step => `<article class="reasoning-card">
+          <strong>${escapeHtml(step.step || step.title || "")}</strong>
+          <p>${escapeHtml(step.observation || step.summary || "")}</p>
+          <p class="hint">${escapeHtml(step.result || step.formula || "")}</p>
+        </article>`).join("")}</div>` : '<div class="empty">暂无推理步骤。</div>'}
+        ${audit.overall_formula ? `<p class="hint">公式：${escapeHtml(audit.overall_formula)}</p>` : ""}
+      </section>`;
+    }
+
+    function renderDimensionScores(dimensions) {
+      const entries = Object.entries(dimensions || {});
+      if (!entries.length) return "";
+      return `<div class="gate-grid">${
+        entries.map(([key, item]) => `<div class="gate-card">
+          <span>${escapeHtml(item.name || key)}</span>
+          <strong>${item.score == null ? "未评分" : escapeHtml(item.score)}</strong>
+          <small>${escapeHtml(item.label || item.formula || "")}</small>
+        </div>`).join("")
+      }</div>`;
+    }
+
+    function renderReviewLeads(items) {
+      const review = (items || []).filter(item => item.can_support_patentability === false || item.retrieval_status !== "fetched" || item.verification_status === "demo" || item.verification_status === "review_link");
+      if (!review.length) return "";
+      return `<section class="block reveal-step" data-reveal><h3>复核入口与补充线索</h3>
+        <p class="hint">以下线索只用于人工复核或补检，不参与三性评分。</p>
+        <div class="evidence-list">${
+          review.slice(0, 12).map(item => `<article class="evidence-item ${escapeAttr(item.retrieval_status || item.verification_status || "")}">
+            <strong>${item.source_url ? `<a href="${escapeAttr(item.source_url)}" target="_blank" rel="noreferrer">${escapeHtml(item.title || item.id || "")}</a>` : escapeHtml(item.title || item.id || "")}</strong>
+            <div class="meta"><span>${escapeHtml(item.source_name || "")}</span><span>${escapeHtml(item.retrieval_status || "")}</span><span>${escapeHtml(item.verification_status || "")}</span><span>不计入三性</span></div>
+          </article>`).join("")
+        }</div>
+      </section>`;
+    }
+
+    function renderRecommendations(items, downloadUrl) {
+      const download = downloadUrl ? `<button class="pill-button" type="button" data-download-url="${escapeAttr(downloadUrl)}">下载 PDF 报告</button>` : '<span class="pill">未生成 PDF</span>';
+      const list = Array.isArray(items) ? items : [];
+      return `<section class="block reveal-step" data-reveal><h3>下一步建议</h3>
+        ${list.length ? `<div class="recommend-list">${list.map(item => `<article class="recommend-card">
+          <strong>${escapeHtml(item.role || item.title || "建议")}</strong>
+          <p>${escapeHtml(item.action || item.detail || item.text || item)}</p>
+        </article>`).join("")}</div>` : '<div class="empty">暂无建议。</div>'}
+        <p class="hint">generated/demo 与 review_link 仅作为补检入口，不能当作真实参考文献引用。</p>
+        ${download}
+      </section>`;
+    }
+
+    function coverageLabel(value) {
+      const labels = {full: "完全覆盖", partial: "部分覆盖", implied: "隐含覆盖", none: "未覆盖", technical_context: "背景支撑"};
+      return labels[value] || value || "待确认";
+    }
+
+    function primaryTitle(data) {
+      const result = data.result || {};
+      if (data.mode === "disclosure") return result.disclosure_summary?.title || "交底书评估完成";
+      return result.query || "情报分析完成";
+    }
+
+    function primarySummary(data) {
+      const graph = data.process_graph || {};
+      const result = data.result || {};
+      const patentability = result.patentability || {};
+      const overall = patentability.overall || {};
+      const risk = result.risk || {};
+      const stageCount = (graph.stages || []).length || FLOW.length;
+      return risk.conclusion || overall.decision || `完成 ${stageCount} 步专业分析，结论以可回源证据和人工复核结果为边界。`;
+    }
+
+    function appendUser(content) {
+      const node = document.createElement("article");
+      node.className = "message user";
+      node.innerHTML = `<div class="bubble"><strong>${escapeHtml(MODE[activeMode].label)}</strong><p>${escapeHtml(content)}</p></div>`;
+      document.getElementById("messages").appendChild(node);
+      scrollToBottom();
+    }
+
+    function appendAssistant(html, loading = false) {
+      const node = document.createElement("article");
+      node.className = `message assistant${loading ? " loading" : ""}`;
+      node.innerHTML = `<div class="avatar">PI</div><div class="bubble">${html}</div>`;
+      document.getElementById("messages").appendChild(node);
+      scrollToBottom();
+      return node;
+    }
+
+    function deriveTitle(text) {
+      return (text.split(/\n+/).find(line => line.trim().length > 4) || text).trim().slice(0, 80);
+    }
+
+    function setBusy(busy) {
+      document.getElementById("runBtn").disabled = busy;
+      document.getElementById("runBtn").textContent = busy ? "分析中..." : (activeMode === "disclosure" ? "评估交底书" : "开始分析");
+    }
+
+    async function downloadReport(url) {
+      const resp = await fetch(url, {headers: authHeaders()});
+      if (!resp.ok) {
+        const data = await resp.json().catch(() => ({}));
+        appendAssistant(`<div class="error">${escapeHtml(data.error || "PDF 下载失败")}</div>`);
+        return;
+      }
+      const blob = await resp.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = "patent-intelligence-report.pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    }
+
+    function scrollToBottom() {
+      window.scrollTo({top: document.body.scrollHeight, behavior: "smooth"});
+    }
+
+    function escapeHtml(value) {
+      const div = document.createElement("div");
+      div.textContent = value == null ? "" : String(value);
+      return div.innerHTML;
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value).replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>

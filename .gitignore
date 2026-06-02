@@ -1,0 +1,9 @@
+﻿.env.local
+.venv/
+__pycache__/
+*.pyc
+reports/runs/
+reports/*.json
+server_stdout_*.log
+server_stderr_*.log
+*.log

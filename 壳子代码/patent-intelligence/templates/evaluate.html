@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专利交底书评估与创新挖掘</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+            background: #f0f4f8;
+            color: #1a202c;
+            line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1a365d 0%, #2d5f8a 100%);
+            color: white;
+            padding: 24px 0;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .header .container { display: flex; align-items: center; gap: 16px; }
+        .header h1 { font-size: 24px; font-weight: 700; }
+        .header p { font-size: 14px; opacity: 0.85; margin-top: 4px; }
+        .header .back-btn {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .header .back-btn:hover { background: rgba(255,255,255,0.25); }
+
+        /* Upload Card */
+        .upload-card {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+        .upload-card h2 { font-size: 20px; color: #1a365d; margin-bottom: 8px; }
+        .upload-card .subtitle { font-size: 14px; color: #718096; margin-bottom: 24px; }
+
+        /* Drop Zone */
+        .drop-zone {
+            border: 2px dashed #cbd5e0;
+            border-radius: 12px;
+            padding: 48px 24px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9fa;
+            position: relative;
+        }
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: #2d5f8a;
+            background: #ebf8ff;
+        }
+        .drop-zone.has-file {
+            border-color: #38a169;
+            background: #f0fff4;
+        }
+        .drop-zone-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        .drop-zone-text { font-size: 16px; color: #4a5568; }
+        .drop-zone-hint { font-size: 13px; color: #a0aec0; margin-top: 8px; }
+        .drop-zone input[type="file"] {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        /* File Info */
+        .file-info {
+            display: none;
+            margin-top: 16px;
+            padding: 12px 16px;
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            text-align: left;
+        }
+        .file-info.active { display: block; }
+        .file-info .file-name {
+            font-weight: 600;
+            color: #1a365d;
+            font-size: 15px;
+        }
+        .file-info .file-size {
+            font-size: 13px;
+            color: #718096;
+            margin-top: 2px;
+        }
+        .file-info .file-remove {
+            float: right;
+            background: none;
+            border: none;
+            color: #e53e3e;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 0 4px;
+        }
+
+        /* Supported formats */
+        .formats {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .format-badge {
+            background: #edf2f7;
+            color: #2d3748;
+            padding: 4px 14px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* Content Quality Info */
+        .quality-info {
+            display: none;
+            margin-top: 16px;
+            padding: 12px 16px;
+            background: #fffff0;
+            border: 1px solid #fefcbf;
+            border-radius: 8px;
+            text-align: left;
+        }
+        .quality-info.active { display: block; }
+        .quality-score { font-size: 14px; font-weight: 600; color: #d69e2e; }
+        .quality-sections { font-size: 13px; color: #718096; margin-top: 4px; }
+
+        /* Buttons */
+        .btn-row { display: flex; gap: 12px; margin-top: 20px; justify-content: center; }
+        .btn {
+            padding: 12px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #1a365d;
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) { background: #2d5f8a; }
+        .btn-primary:disabled { background: #a0aec0; cursor: not-allowed; }
+        .btn-download {
+            background: #38a169;
+            color: white;
+        }
+        .btn-download:hover { background: #2f855a; }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            background: white;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+        .loading.active { display: block; }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #1a365d;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Results */
+        .results { display: none; }
+        .results.active { display: block; }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        .status-high { background: #fed7d7; color: #c53030; }
+        .status-medium { background: #fefcbf; color: #975a16; }
+        .status-low { background: #c6f6d5; color: #276749; }
+        .status-unknown { background: #e2e8f0; color: #4a5568; }
+
+        /* Cards */
+        .result-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .result-card h3 {
+            font-size: 17px;
+            color: #1a365d;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #edf2f7;
+        }
+
+        /* Feature Table */
+        .feature-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .feature-table th {
+            background: #1a365d;
+            color: white;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        .feature-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .feature-table tr:nth-child(even) { background: #f8f9fa; }
+
+        /* Prior Art Cards */
+        .patent-card {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        .patent-card .patent-num {
+            font-size: 12px;
+            color: #718096;
+            font-family: monospace;
+        }
+        .patent-card .patent-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a365d;
+            margin: 4px 0;
+        }
+        .patent-card .patent-meta {
+            font-size: 12px;
+            color: #4a5568;
+        }
+        .patent-card .patent-abstract {
+            font-size: 13px;
+            color: #718096;
+            margin-top: 8px;
+        }
+        .relevance-bar {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+        .relevance-fill {
+            height: 100%;
+            background: #2d5f8a;
+            border-radius: 3px;
+            transition: width 0.5s;
+        }
+
+        /* Steps */
+        .step {
+            margin-bottom: 16px;
+            padding: 16px;
+            background: #f7fafc;
+            border-radius: 8px;
+            border-left: 4px solid #2d5f8a;
+        }
+        .step-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #2d5f8a;
+            margin-bottom: 4px;
+        }
+        .step-content {
+            font-size: 14px;
+            color: #4a5568;
+        }
+
+        /* Innovation */
+        .innovation-item {
+            padding: 12px 16px;
+            background: #f0fff4;
+            border: 1px solid #c6f6d5;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .innovation-item h4 {
+            font-size: 14px;
+            color: #276749;
+            margin-bottom: 4px;
+        }
+        .innovation-item p {
+            font-size: 13px;
+            color: #4a5568;
+        }
+        .priority-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .priority-high { background: #c53030; color: white; }
+        .priority-medium { background: #d69e2e; color: white; }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .stat-item {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a365d;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #718096;
+            margin-top: 4px;
+        }
+
+        /* Keywords */
+        .keyword-tag {
+            display: inline-block;
+            background: #edf2f7;
+            color: #2d3748;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin: 2px 4px 2px 0;
+        }
+
+        /* Error */
+        .error-msg {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            display: none;
+            white-space: pre-line;
+            line-height: 1.8;
+        }
+        .error-msg.active { display: block; }
+        .error-msg .error-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .error-msg .error-detail {
+            font-size: 14px;
+        }
+
+        /* Validation Warning */
+        .validation-warn {
+            background: #fffff0;
+            border: 1px solid #fefcbf;
+            color: #975a16;
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            display: none;
+            white-space: pre-line;
+            line-height: 1.8;
+        }
+        .validation-warn.active { display: block; }
+
+        /* Content quality bar */
+        .quality-bar {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+        .quality-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="container">
+        <a href="/" class="back-btn">&larr; 返回主页</a>
+        <div>
+            <h1>专利交底书评估与创新挖掘</h1>
+            <p>上传交底书文件，自动完成特征拆解、新颖性/创造性评估与创新方向挖掘</p>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Upload Section -->
+    <div class="upload-card">
+        <h2>上传专利交底书</h2>
+        <p class="subtitle">拖拽文件到下方区域，或点击选择文件 — 系统将自动解析并评估</p>
+
+        <div class="drop-zone" id="drop-zone">
+            <input type="file" id="file-input" accept=".docx,.pdf,.txt" />
+            <div class="drop-zone-icon">&#128196;</div>
+            <div class="drop-zone-text">拖拽文件到此处，或点击选择文件</div>
+            <div class="drop-zone-hint">支持 Word(.docx)、PDF(.pdf)、文本(.txt) 格式，最大 10MB</div>
+        </div>
+
+        <div class="formats">
+            <span class="format-badge">DOCX</span>
+            <span class="format-badge">PDF</span>
+            <span class="format-badge">TXT</span>
+        </div>
+
+        <!-- File Info -->
+        <div class="file-info" id="file-info">
+            <button class="file-remove" id="file-remove-btn" title="移除文件">&times;</button>
+            <div class="file-name" id="file-name"></div>
+            <div class="file-size" id="file-size"></div>
+        </div>
+
+        <!-- Content Quality -->
+        <div class="quality-info" id="quality-info">
+            <div class="quality-score" id="quality-score"></div>
+            <div class="quality-bar"><div class="quality-fill" id="quality-fill"></div></div>
+            <div class="quality-sections" id="quality-sections"></div>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn btn-primary" id="evaluate-btn" disabled onclick="runEvaluation()">开始评估</button>
+        </div>
+    </div>
+
+    <!-- Validation Warning (soft issues) -->
+    <div class="validation-warn" id="validation-warn"></div>
+
+    <!-- Error -->
+    <div class="error-msg" id="error-msg"></div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p id="loading-text">正在解析交底书并拆解技术特征...</p>
+    </div>
+
+    <!-- Results -->
+    <div class="results" id="results">
+        <!-- Stats Overview -->
+        <div class="result-card">
+            <h3>评估概览</h3>
+            <div class="stats-grid" id="stats-grid"></div>
+            <div id="status-section"></div>
+        </div>
+
+        <!-- Features -->
+        <div class="result-card">
+            <h3>技术特征拆解</h3>
+            <table class="feature-table" id="feature-table">
+                <thead><tr><th>编号</th><th>类型</th><th>特征描述</th><th>关键词</th></tr></thead>
+                <tbody id="feature-tbody"></tbody>
+            </table>
+        </div>
+
+        <!-- Search Matrix -->
+        <div class="result-card">
+            <h3>检索矩阵</h3>
+            <div id="search-matrix"></div>
+        </div>
+
+        <!-- Prior Art -->
+        <div class="result-card">
+            <h3>对比专利 (<span id="prior-art-count">0</span>篇)</h3>
+            <div id="prior-art-list"></div>
+        </div>
+
+        <!-- Novelty -->
+        <div class="result-card">
+            <h3>新颖性评估</h3>
+            <div id="novelty-section"></div>
+        </div>
+
+        <!-- Creativity -->
+        <div class="result-card">
+            <h3>创造性评估（三步法）</h3>
+            <div id="creativity-section"></div>
+        </div>
+
+        <!-- Innovation Mining -->
+        <div class="result-card">
+            <h3>创新挖掘</h3>
+            <div id="innovation-section"></div>
+        </div>
+
+        <!-- Download -->
+        <div class="result-card" style="text-align:center;">
+            <h3>下载报告</h3>
+            <p style="margin-bottom:12px;color:#718096;font-size:14px;">下载完整的专利评估报告 (PDF格式)</p>
+            <button class="btn btn-download" id="download-btn" onclick="downloadReport()">下载PDF报告</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let selectedFile = null;
+let currentDisclosureText = '';  // For PDF download re-run
+
+let lastReportPath = '';
+let lastFilename = '';
+
+const ALLOWED_TYPES = [
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/pdf',
+    'text/plain',
+];
+const ALLOWED_EXTS = ['.docx', '.pdf', '.txt'];
+const MAX_SIZE = 10 * 1024 * 1024;  // 10MB
+
+// ── Drag & Drop ──
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+});
+
+dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('drag-over');
+});
+
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) handleFile(files[0]);
+});
+
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) handleFile(e.target.files[0]);
+});
+
+// ── Remove file ──
+document.getElementById('file-remove-btn').addEventListener('click', () => {
+    removeFile();
+});
+
+function removeFile() {
+    selectedFile = null;
+    fileInput.value = '';
+    document.getElementById('file-info').classList.remove('active');
+    document.getElementById('quality-info').classList.remove('active');
+    document.getElementById('evaluate-btn').disabled = true;
+    dropZone.classList.remove('has-file');
+    hideError();
+    hideWarning();
+}
+
+function handleFile(file) {
+    hideError();
+    hideWarning();
+
+    // Validate extension
+    const ext = '.' + file.name.split('.').pop().toLowerCase();
+    if (!ALLOWED_EXTS.includes(ext)) {
+        showError(`不支持的文件格式：${ext}\n请上传 .docx、.pdf 或 .txt 格式的交底书文件。`);
+        return;
+    }
+
+    // Validate size
+    if (file.size > MAX_SIZE) {
+        showError(`文件过大（${(file.size / 1024 / 1024).toFixed(1)}MB）\n文件大小不能超过 10MB。`);
+        return;
+    }
+
+    selectedFile = file;
+
+    // Show file info
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-size').textContent = formatFileSize(file.size);
+    document.getElementById('file-info').classList.add('active');
+    document.getElementById('evaluate-btn').disabled = false;
+    dropZone.classList.add('has-file');
+}
+
+function formatFileSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+// ── Evaluate ──
+async function runEvaluation() {
+    if (!selectedFile) {
+        showError('请先选择要上传的交底书文件');
+        return;
+    }
+
+    hideError();
+    hideWarning();
+    document.getElementById('evaluate-btn').disabled = true;
+    document.getElementById('loading').classList.add('active');
+    document.getElementById('results').classList.remove('active');
+
+    const steps = [
+        '正在解析文件并提取交底书内容...',
+        '正在校验交底书内容质量...',
+        '正在拆解技术特征...',
+        '正在构建检索矩阵和扩展关键词...',
+        '正在检索对比专利文献...',
+        '正在进行新颖性对比分析...',
+        '正在进行创造性三步法评估...',
+        '正在进行创新挖掘分析...',
+        '正在生成评估报告...',
+    ];
+    let stepIdx = 0;
+    const stepInterval = setInterval(() => {
+        stepIdx = Math.min(stepIdx + 1, steps.length - 1);
+        document.getElementById('loading-text').textContent = steps[stepIdx];
+    }, 1200);
+
+    try {
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+
+        const response = await fetch('/api/evaluate/upload', {
+            method: 'POST',
+            body: formData,
+        });
+
+        clearInterval(stepInterval);
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            // Handle validation errors (422) and other errors
+            if (response.status === 422 && data.validation) {
+                showValidationError(data);
+            } else {
+                showError((data.error || '评估失败') + '\n' + (data.detail || ''));
+            }
+            return;
+        }
+
+        // Show content quality info
+        if (data.content_quality) {
+            showContentQuality(data.content_quality);
+        }
+
+    // Store report info for download
+    lastReportPath = data.report_path || '';
+    lastFilename = data.filename || '';
+
+    displayResults(data);
+    } catch (err) {
+        clearInterval(stepInterval);
+        showError('网络错误：' + err.message);
+    } finally {
+        document.getElementById('evaluate-btn').disabled = false;
+        document.getElementById('loading').classList.remove('active');
+    }
+}
+
+function showContentQuality(q) {
+    const el = document.getElementById('quality-info');
+    const scoreEl = document.getElementById('quality-score');
+    const fillEl = document.getElementById('quality-fill');
+    const sectionsEl = document.getElementById('quality-sections');
+
+    const score = q.score || 0;
+    const color = score >= 70 ? '#38a169' : score >= 40 ? '#d69e2e' : '#e53e3e';
+
+    scoreEl.textContent = `内容完整度评分：${score}/100`;
+    fillEl.style.width = score + '%';
+    fillEl.style.background = color;
+    sectionsEl.textContent = '已识别章节：' + (q.found_sections || []).join('、');
+    el.classList.add('active');
+}
+
+function showValidationError(data) {
+    const el = document.getElementById('error-msg');
+    const title = data.error || '内容校验未通过';
+    const detail = data.detail || '';
+    el.innerHTML = `<div class="error-title">${title}</div><div class="error-detail">${detail}</div>`;
+    el.classList.add('active');
+}
+
+function displayResults(data) {
+    document.getElementById('results').classList.add('active');
+
+    // Stats
+    const stats = data.disclosure_summary;
+    const novelty = data.novelty_assessment;
+    const innovation = data.innovation_mining;
+    const expansion = innovation.expansion_potential || {};
+
+    document.getElementById('stats-grid').innerHTML = `
+        <div class="stat-item">
+            <div class="stat-value">${stats.feature_count || 0}</div>
+            <div class="stat-label">技术特征</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">${data.prior_art?.total || 0}</div>
+            <div class="stat-label">对比专利</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">${expansion.novelty_score || '--'}</div>
+            <div class="stat-label">新颖性评分</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">${expansion.creativity_score || '--'}</div>
+            <div class="stat-label">创造性评分</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">${expansion.overall_score || '--'}</div>
+            <div class="stat-label">综合评分</div>
+        </div>
+    `;
+
+    // Status
+    let statusClass = 'status-unknown';
+    if (novelty.status === 'promising') statusClass = 'status-low';
+    else if (novelty.status === 'medium_risk') statusClass = 'status-medium';
+    else if (novelty.status === 'high_risk') statusClass = 'status-high';
+
+    document.getElementById('status-section').innerHTML = `
+        <div style="margin-top:12px;">
+            <span class="status-badge ${statusClass}">${novelty.label || '待评估'}</span>
+            <p style="margin-top:8px;font-size:14px;color:#4a5568;">${novelty.reason || ''}</p>
+            ${novelty.recommendation ? `<p style="margin-top:8px;font-size:14px;color:#2d5f8a;font-weight:600;">建议：${novelty.recommendation}</p>` : ''}
+        </div>
+    `;
+
+    // Features
+    const tbody = document.getElementById('feature-tbody');
+    tbody.innerHTML = '';
+    (data.features || []).forEach(f => {
+        const kwHtml = (f.keywords || []).slice(0, 4).map(k =>
+            `<span class="keyword-tag">${k}</span>`
+        ).join('');
+        const typeMap = {
+            'sensor': '传感器', 'algorithm': '算法', 'wireless': '通信',
+            'storage': '存储', 'control': '控制', 'material': '材料',
+            'structure': '结构', 'power': '能源', 'general': '通用'
+        };
+        tbody.innerHTML += `<tr>
+            <td><strong>${f.id}</strong></td>
+            <td>${typeMap[f.type] || f.type}</td>
+            <td style="max-width:500px;">${f.description}</td>
+            <td>${kwHtml}</td>
+        </tr>`;
+    });
+
+    // Search Matrix
+    const sm = data.search_matrix || {};
+    document.getElementById('search-matrix').innerHTML = `
+        <p style="font-size:14px;margin-bottom:8px;">扩展关键词 (${(sm.keywords||[]).length}个)：</p>
+        <div style="margin-bottom:12px;">${(sm.keywords||[]).map(k => `<span class="keyword-tag">${k}</span>`).join('')}</div>
+        <p style="font-size:14px;margin-bottom:8px;">IPC分类号 (${(sm.ipcs||[]).length}个)：</p>
+        <div>${(sm.ipcs||[]).map(k => `<span class="keyword-tag" style="background:#ebf8ff;color:#2b6cb0;">${k}</span>`).join('')}</div>
+    `;
+
+    // Prior Art
+    const patents = data.prior_art?.patents || [];
+    document.getElementById('prior-art-count').textContent = data.prior_art?.total || 0;
+    const patList = document.getElementById('prior-art-list');
+    patList.innerHTML = '';
+    patents.forEach(p => {
+        const matchTypeMap = {
+            'close': '<span style="color:#c53030;font-weight:600;">高度相关</span>',
+            'partial': '<span style="color:#d69e2e;font-weight:600;">部分相关</span>',
+            'distant': '<span style="color:#718096;">弱相关</span>',
+        };
+        patList.innerHTML += `
+            <div class="patent-card">
+                <span class="patent-num">${p.publication_number}</span>
+                ${matchTypeMap[p.match_type] || ''}
+                <div class="patent-title">${p.title}</div>
+                <div class="patent-meta">申请人：${p.applicant} | 公开日：${p.publication_date} | 法律状态：${p.legal_status}</div>
+                <div class="patent-abstract">${(p.abstract||'').slice(0, 150)}...</div>
+                <div class="relevance-bar">
+                    <div class="relevance-fill" style="width:${(p.relevance_score||0)*100}%;background:${(p.relevance_score||0)>0.7?'#c53030':(p.relevance_score||0)>0.4?'#d69e2e':'#718096'};"></div>
+                </div>
+                <div style="font-size:11px;color:#718096;margin-top:4px;">相关度：${((p.relevance_score||0)*100).toFixed(0)}%</div>
+            </div>
+        `;
+    });
+
+    // Novelty
+    document.getElementById('novelty-section').innerHTML = `
+        <span class="status-badge ${statusClass}">${novelty.label || '未知'}</span>
+        <p style="margin:8px 0;font-size:14px;">${novelty.reason || ''}</p>
+        ${novelty.distinguishing_features?.length ? `<p style="font-size:14px;color:#2d5f8a;">区别特征：${novelty.distinguishing_features.join(', ')}</p>` : ''}
+        ${novelty.recommendation ? `<p style="margin-top:8px;font-size:14px;color:#718096;">建议：${novelty.recommendation}</p>` : ''}
+    `;
+
+    // Creativity
+    const creativity = data.creativity_assessment || {};
+    const step1 = creativity.step1 || {};
+    const step2 = creativity.step2 || {};
+    const step3 = creativity.step3 || {};
+
+    document.getElementById('creativity-section').innerHTML = `
+        <div class="step">
+            <div class="step-label">Step 1：最接近现有技术</div>
+            <div class="step-content">
+                对比专利：${step1.cpa_patent || '未找到'}<br>
+                特征覆盖率：${((step1.coverage_ratio||0)*100).toFixed(0)}%
+                (${step1.covered_count || 0}/${step1.total_features || 0})
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-label">Step 2：区别特征与技术问题</div>
+            <div class="step-content">
+                区别特征：${(step2.distinguishing_features || []).join(', ') || '无'}<br>
+                技术推演问题：${step2.technical_problem || '无法推导'}
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-label">Step 3：显而易见性判断</div>
+            <div class="step-content">
+                判断结果：${step3.obviousness || 'unknown'}<br>
+                推理：${step3.reasoning || 'N/A'}
+            </div>
+        </div>
+        <p style="margin-top:12px;font-size:15px;font-weight:600;">
+            创造性结论：${creativity.conclusion || '未知'}
+        </p>
+    `;
+
+    // Innovation Mining
+    const comboStats = innovation.combination_stats || {};
+    const gaps = innovation.technical_gaps || [];
+    const directions = innovation.innovation_directions || [];
+
+    document.getElementById('innovation-section').innerHTML = `
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-value">${comboStats.total_combinations || 0}</div>
+                <div class="stat-label">总组合数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" style="color:#38a169;">${comboStats.novel || 0}</div>
+                <div class="stat-label">新颖组合</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" style="color:#d69e2e;">${comboStats.partial_novel || 0}</div>
+                <div class="stat-label">部分新颖</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" style="color:#c53030;">${comboStats.published || 0}</div>
+                <div class="stat-label">已公开</div>
+            </div>
+        </div>
+
+        ${gaps.length > 0 ? `<h4 style="margin:16px 0 8px;color:#1a365d;">技术空白识别 (${gaps.length}个)</h4>` : ''}
+        ${gaps.slice(0,3).map(g => `
+            <div class="innovation-item" style="background:#fff5f5;border-color:#fed7d7;">
+                <h4 style="color:#c53030;">${g.label}</h4>
+                <p>${g.description}</p>
+                <p style="color:#2d5f8a;margin-top:4px;font-size:12px;">${g.opportunity || ''}</p>
+            </div>
+        `).join('')}
+
+        ${directions.length > 0 ? `<h4 style="margin:16px 0 8px;color:#1a365d;">创新方向建议 (${directions.length}个)</h4>` : ''}
+        ${directions.slice(0,3).map(d => `
+            <div class="innovation-item">
+                <h4>方向${d.direction_id}: ${d.title}
+                    <span class="priority-badge ${d.priority === 'high' ? 'priority-high' : 'priority-medium'}">${d.priority}</span>
+                </h4>
+                <p>${d.description}</p>
+                ${(d.suggestions || []).map(s => `<p style="font-size:12px;color:#718096;margin-top:2px;">  - ${s}</p>`).join('')}
+            </div>
+        `).join('')}
+
+        <h4 style="margin:16px 0 8px;color:#1a365d;">扩展潜力</h4>
+        <p style="font-size:14px;">综合评分：<strong>${expansion.overall_score || '--'}/100</strong> | 潜力等级：<strong>${(expansion.potential_level || 'unknown').toUpperCase()}</strong></p>
+        <p style="font-size:14px;color:#4a5568;margin-top:4px;">${expansion.description || ''}</p>
+        ${(expansion.recommendations || []).map(r => `<p style="font-size:13px;color:#718096;margin-top:2px;">  • ${r}</p>`).join('')}
+    `;
+
+    // Scroll to results
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function downloadReport() {
+    if (!lastReportPath && !selectedFile) {
+        showError('请先上传文件并完成评估');
+        return;
+    }
+
+    const btn = document.getElementById('download-btn');
+    btn.disabled = true;
+    btn.textContent = '生成中...';
+
+    const payload = {};
+    if (lastReportPath) {
+        payload.report_id = lastReportPath;
+        payload.filename = lastFilename;
+    }
+
+    fetch('/api/evaluate/download', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    })
+    .then(resp => {
+        if (!resp.ok) throw new Error('报告下载失败 (HTTP ' + resp.status + ')');
+        return resp.blob();
+    })
+    .then(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '专利评估报告_' + (lastFilename || '结果') + '.pdf';
+        a.click();
+        URL.revokeObjectURL(url);
+        btn.textContent = '下载PDF报告';
+        btn.disabled = false;
+    })
+    .catch(err => {
+        showError('下载报告失败: ' + err.message + '。请重新评估后下载。');
+        btn.textContent = '下载PDF报告';
+        btn.disabled = false;
+    });
+}
+
+function showError(msg) {
+    const el = document.getElementById('error-msg');
+    el.innerHTML = `<div class="error-detail">${msg}</div>`;
+    el.classList.add('active');
+}
+function hideError() {
+    document.getElementById('error-msg').classList.remove('active');
+}
+function hideWarning() {
+    document.getElementById('validation-warn').classList.remove('active');
+}
+</script>
+</body>
+</html>
